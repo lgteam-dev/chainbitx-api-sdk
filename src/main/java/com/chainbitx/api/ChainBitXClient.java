@@ -14,7 +14,6 @@ import com.chainbitx.api.model.contract.DepotInfo;
 import com.chainbitx.api.model.contract.EntrustInfo;
 import com.chainbitx.api.model.contract.EntrustListRequest;
 import com.chainbitx.api.model.contract.EntrustRequest;
-import com.chainbitx.api.model.contract.FundingRateHistoryInfo;
 import com.chainbitx.api.model.contract.HistoryDepotInfo;
 import com.chainbitx.api.model.contract.HistoryDepotRequest;
 import com.chainbitx.api.model.contract.LimitCloseRequest;
@@ -44,9 +43,8 @@ public class ChainBitXClient {
 
     private static final String MARKET_CONTRACT_LIST = "/bsex-market/api/contract/list";
     private static final String MARKET_CONTRACT_PRICE = "/bsex-market/api/contract/price";
-    private static final String MARKET_LEVERAGE_BRACKET = "/bsex-market/contract/leverage-bracket";
+    private static final String MARKET_LEVERAGE_BRACKET = "/bsex-market/api/contract/leverage-bracket";
     private static final String CONTRACT_API = "/bsex-contract-new/api";
-    private static final String FUNDING_RATE_HISTORY = "/bsex-contract-new/contractFundFee/history";
     private static final String FOLLOWING_API = "/bsex-following/api/following";
 
     private final ApiConfig config;
@@ -119,9 +117,13 @@ public class ChainBitXClient {
         return execute(request, type);
     }
 
-    /** 查询合约杠杆和维持保证金率档位。 */
+    /**
+     * 查询合约杠杆和维持保证金率档位（公开接口）。
+     *
+     * @param symbol 交易对，例如 BTC-USDT
+     */
     public Result<List<ContractLeverageBracket>> getContractLeverageBrackets(String symbol) {
-        return getContractLeverageBrackets(symbol, true);
+        return getContractLeverageBrackets(symbol, false);
     }
 
     /**
@@ -134,50 +136,13 @@ public class ChainBitXClient {
         if (isBlank(symbol)) {
             throw new IllegalArgumentException("symbol must not be blank");
         }
-        String url = url(MARKET_LEVERAGE_BRACKET);
         Map<String, String> params = new LinkedHashMap<>();
         params.put("symbol", symbol.trim());
         TypeReference<Result<List<ContractLeverageBracket>>> type = new TypeReference<>() { };
         if (withSign) {
             return getWithSign(MARKET_LEVERAGE_BRACKET, params, type);
         }
-        HttpRequest request = configure(HttpRequest.get(url));
-        params.forEach(request::form);
-        return execute(request, type);
-    }
-
-    /** 分页查询历史资金费率。 */
-    public Result<PageResult<FundingRateHistoryInfo>> getFundingRateHistory(
-            String symbol, int page, int size) {
-        return getFundingRateHistory(symbol, page, size, true);
-    }
-
-    /**
-     * 分页查询历史资金费率。
-     *
-     * @param symbol   交易对，例如 BTC-USDT
-     * @param page     页码，从 1 开始
-     * @param size     每页条数
-     * @param withSign 是否携带 API 签名
-     */
-    public Result<PageResult<FundingRateHistoryInfo>> getFundingRateHistory(
-            String symbol, int page, int size, boolean withSign) {
-        if (isBlank(symbol)) {
-            throw new IllegalArgumentException("symbol must not be blank");
-        }
-        if (page <= 0 || size <= 0) {
-            throw new IllegalArgumentException("page and size must be greater than 0");
-        }
-        String url = url(FUNDING_RATE_HISTORY);
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put("symbol", symbol.trim());
-        params.put("page", String.valueOf(page));
-        params.put("size", String.valueOf(size));
-        TypeReference<Result<PageResult<FundingRateHistoryInfo>>> type = new TypeReference<>() { };
-        if (withSign) {
-            return getWithSign(FUNDING_RATE_HISTORY, params, type);
-        }
-        HttpRequest request = configure(HttpRequest.get(url));
+        HttpRequest request = configure(HttpRequest.get(url(MARKET_LEVERAGE_BRACKET)));
         params.forEach(request::form);
         return execute(request, type);
     }

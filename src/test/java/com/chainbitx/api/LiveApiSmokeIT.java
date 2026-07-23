@@ -10,7 +10,6 @@ import com.chainbitx.api.model.contract.DepotInfo;
 import com.chainbitx.api.model.contract.EntrustInfo;
 import com.chainbitx.api.model.contract.EntrustListRequest;
 import com.chainbitx.api.model.contract.EntrustRequest;
-import com.chainbitx.api.model.contract.FundingRateHistoryInfo;
 import com.chainbitx.api.model.contract.HistoryDepotInfo;
 import com.chainbitx.api.model.contract.HistoryDepotRequest;
 import com.chainbitx.api.model.contract.LimitCloseRequest;
@@ -57,21 +56,15 @@ class LiveApiSmokeIT {
         Map<String, String> btcPrice = client.getContractPrice(BTC_SYMBOL);
         Map<String, String> signedPrice = client.getContractPrice(BTC_SYMBOL, true);
         Result<List<ContractLeverageBracket>> brackets = client.getContractLeverageBrackets(BTC_SYMBOL);
-        Result<PageResult<FundingRateHistoryInfo>> fundingRates =
-                client.getFundingRateHistory(BTC_SYMBOL, 1, 5);
-
         assertSuccess(contracts);
         assertSuccess(signedContracts);
         assertSuccess(brackets);
-        assertSuccess(fundingRates);
         assertFalse(contracts.getData().isEmpty());
         assertFalse(signedContracts.getData().isEmpty());
         assertFalse(allPrices.isEmpty());
         assertTrue(btcPrice.containsKey(BTC_SYMBOL));
         assertTrue(signedPrice.containsKey(BTC_SYMBOL));
         assertNotNull(brackets.getData());
-        assertNotNull(fundingRates.getData());
-        assertNotNull(fundingRates.getData().getRecords());
     }
 
     @Test

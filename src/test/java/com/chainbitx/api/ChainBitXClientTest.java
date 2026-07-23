@@ -10,12 +10,10 @@ import com.chainbitx.api.model.contract.CancelEntrustRequest;
 import com.chainbitx.api.model.contract.EntrustInfo;
 import com.chainbitx.api.model.contract.EntrustListRequest;
 import com.chainbitx.api.model.contract.EntrustRequest;
-import com.chainbitx.api.model.contract.FundingRateHistoryInfo;
 import com.chainbitx.api.model.contract.HistoryDepotRequest;
 import com.chainbitx.api.model.contract.LimitCloseRequest;
 import com.chainbitx.api.model.contract.MarketCloseRequest;
 import com.chainbitx.api.model.contract.OneLinkCloseRequest;
-import com.chainbitx.api.model.PageResult;
 import com.chainbitx.api.model.following.FollowingBalanceInfo;
 import com.chainbitx.api.model.following.FollowingProjectInfo;
 import com.chainbitx.api.model.market.ContractLeverageBracket;
@@ -85,6 +83,25 @@ class ChainBitXClientTest {
 
         Map<String, String> prices = client.getContractPrice("BTC-USDT");
         assertEquals("65000.12", prices.get("BTC/USDT"));
+    }
+
+    @Test
+    void queriesPublicLeverageBracketsWithoutCredentials() {
+        server.createContext("/bsex-market/api/contract/leverage-bracket", exchange -> {
+            assertEquals("symbol=BTC-USDT", exchange.getRequestURI().getQuery());
+            assertNull(exchange.getRequestHeaders().getFirst("OK-ACCESS-KEY"));
+            respond(exchange, 200, "{\"code\":200,\"msg\":\"success\",\"data\":[{"
+                    + "\"contractId\":\"1\",\"maxLeverage\":125,"
+                    + "\"notionalValueMin\":\"0\",\"notionalValueMax\":\"50000\","
+                    + "\"maintenanceMarginRate\":\"0.004\"}]}");
+        });
+
+        ChainBitXClient client = new ChainBitXClient(ApiConfig.builder().baseUrl(baseUrl).build());
+        Result<List<ContractLeverageBracket>> result =
+                client.getContractLeverageBrackets("BTC-USDT");
+
+        assertEquals(125, result.getData().getFirst().getMaxLeverage());
+        assertEquals("50000", result.getData().getFirst().getNotionalValueMax());
     }
 
     @Test
@@ -258,36 +275,6 @@ class ChainBitXClientTest {
         assertEquals("API", result.getData().getFirst().getSourceName());
         assertEquals("0.5", result.getData().getFirst().getCanCloseAmount());
         assertEquals("65000.1", result.getData().getFirst().getMoveTakeProfitStopLossPrice());
-    }
-
-    @Test
-    void queriesLeverageBrackets() {
-        server.createContext("/bsex-market/contract/leverage-bracket", exchange -> respond(exchange, 200,
-                "{\"code\":200,\"msg\":\"success\",\"data\":[{"
-                        + "\"contractId\":\"1\",\"maxLeverage\":125,"
-                        + "\"notionalValueMin\":\"0\",\"notionalValueMax\":\"50000\","
-                        + "\"maintenanceMarginRate\":\"0.004\"}]}"));
-
-        Result<List<ContractLeverageBracket>> result = authenticatedClient()
-                .getContractLeverageBrackets("BTC-USDT");
-
-        assertEquals(125, result.getData().getFirst().getMaxLeverage());
-        assertEquals("50000", result.getData().getFirst().getNotionalValueMax());
-    }
-
-    @Test
-    void queriesFundingRateHistory() {
-        server.createContext("/bsex-contract-new/contractFundFee/history", exchange -> respond(exchange, 200,
-                "{\"code\":200,\"msg\":\"success\",\"data\":{"
-                        + "\"records\":[{\"settlementRate\":\"0.0001\",\"symbol\":\"BTC-USDT\","
-                        + "\"contractId\":\"1\",\"settlementTime\":\"1784246400000\"}],"
-                        + "\"total\":1,\"size\":5,\"current\":1,\"pages\":1}}"));
-
-        Result<PageResult<FundingRateHistoryInfo>> result = authenticatedClient()
-                .getFundingRateHistory("BTC-USDT", 1, 5);
-
-        assertEquals("0.0001", result.getData().getRecords().getFirst().getSettlementRate());
-        assertEquals("1784246400000", result.getData().getRecords().getFirst().getSettlementTime());
     }
 
     @Test

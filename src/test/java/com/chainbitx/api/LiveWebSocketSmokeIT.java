@@ -23,7 +23,10 @@ class LiveWebSocketSmokeIT {
         Set<String> received = ConcurrentHashMap.newKeySet();
         CountDownLatch streams = new CountDownLatch(5);
         try (ChainBitXWebSocketClient client = new ChainBitXWebSocketClient(
-                WebSocketConfig.builder().connectTimeout(10_000).build())) {
+                WebSocketConfig.builder()
+                        .webSocketUrl(requiredEnv("CHAINBITX_WEBSOCKET_URL"))
+                        .connectTimeout(10_000)
+                        .build())) {
             client.subscribeKline("BTC-USDT", KlinePeriod.ONE_MINUTE,
                     event -> mark(received, streams, "kline"));
             client.subscribeTicker("BTC-USDT",
@@ -45,5 +48,13 @@ class LiveWebSocketSmokeIT {
         if (received.add(stream)) {
             latch.countDown();
         }
+    }
+
+    private static String requiredEnv(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(name + " is required");
+        }
+        return value;
     }
 }
