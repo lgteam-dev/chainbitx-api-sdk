@@ -69,14 +69,20 @@ public class ContractInfo {
     private String unit;
     
     /**
-     * 最大委托数量
+     * 旧最大委托金额（USDT，已停用）
      */
     private String numMax;
     
     /**
-     * 最小委托数量
+     * 旧最小委托金额（USDT，已停用）
      */
     private String numMin;
+
+    /** 最小下单基础币数量；null 表示不限制。 */
+    private String coinNumMin;
+
+    /** 最大下单基础币数量；null 表示不限制。 */
+    private String coinNumMax;
     
     /**
      * 支持的杠杆倍数
